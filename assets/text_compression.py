@@ -363,6 +363,41 @@ class LangPT(LangUS):
   def __init__(self):
     assert len(self.alphabet) == 121
 
+# Russian fan translation (Chief-Net, alex231/Guyver/GD/Tigran, v1.0 2018 / v1.01 2022).
+# The hack keeps the US text engine untouched and only replaces data: the font tiles
+# (Cyrillic drawn over the Latin glyphs, look-alike digit/button glyphs reused:
+# 0x34 '0'->О, 0x37 '3'->З, 0x38 '4'->Ч, 0x3a '6'->б, 0x5b-0x5d [A][B][X]->А В Х),
+# the glyph width table, the dictionary table at $8E:C703 and both dialogue banks.
+# Alphabet derived from the font tiles, dictionary decoded from the ROM table.
+kTextAlphabet_RU = [
+  "Б", "Г", "Д", "Е", "Ж", "И", "Й", "К", "Л", "М", "Н", "П", "Р", "С", "Т", "У", # 0x00 - 0x0f
+  "Ф", "Ц", "ё", "Ш", "Щ", "Ъ", "Ы", "Ь", "Э", "Ю", "Я", "а", "в", "г", "д", "е", # 0x10 - 0x1f
+  "ж", "з", "и", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", # 0x20 - 0x2f
+  "ц", "ч", "ш", "щ", "О", "1", "2", "З", "Ч", "5", "б", "7", "8", "9", "!", "?", # 0x30 - 0x3f
+  "ю", ".", "я", "ь", ">", "(", ")", "[Ankh]", "[Waves]", "[Snake]", "[LinkL]", "[LinkR]", "\"", "[Up]", "[Down]", "ы", # 0x40 - 0x4f
+  "э", "ъ", "[1HeartL]", "[1HeartR]", "[2HeartL]", "[3HeartL]", "[3HeartR]", "[4HeartL]", "[4HeartR]", " ", "<", "А", "В", "Х", "[Y]", "Ё", # 0x50 - 0x5f
+  "-", ",", ":", # 0x60 - 0x62
+]
+
+kTextDictionary_RU = [
+  "   ", "..", "по", "  ", "е ", " н", "ать", "Зел", "я ", "теб", # 0x00 - 0x09
+  "ла", " ты", "ить", "ти", "но", "на", "оль", "его", " мо", "ь ", # 0x0a - 0x13
+  " эт", " с", "ой", "ы ", " к", "ра", "ЛЁ", ", ", "ни", " в", # 0x14 - 0x1d
+  "о ", "ли", " б", "ста", " Т", "да", "что", ". ", "то", " от", # 0x1e - 0x27
+  "ко", "се", "то ", " и ", "не", "ост", "л ", "ов", "от", "АН", # 0x28 - 0x31
+  "ест", "при", "а,", "м ", "мен", "ре", " за", "хих", "Оз ", "ше", # 0x32 - 0x3b
+  "ОО", " во", "ого", "ны", "про", ", ч", "НЕ", "ми", "оро", "раз", # 0x3c - 0x45
+  "смо", "я в", "за", "ств", "ник", "...", "сс", "Гер", "наш", "ал", # 0x46 - 0x4f
+  "ед", "ро", "е, ", "ка", "ли ", "ет ", "нн", "сво", "рыт", "жно", # 0x50 - 0x59
+  "дн", "ок", " из", "да", "гда", "ся", "е н", # 0x5a - 0x60
+]
+
+class LangRU(LangUS):
+  alphabet = kTextAlphabet_RU
+  dictionary = kTextDictionary_RU
+  rom_addrs = [0x9c8000, 0x8edf40]
+  localized = True  # HUD, menus, title, credits and gfx are read from this ROM too (US layout kept)
+
 class LangEU:
   command_lengths = kText_CommandLengths_EU
   command_names = kText_CommandNames_EU
@@ -400,6 +435,7 @@ kLanguages = {
   'redux' : LangUS(),
   'nl' : LangNL(),
   'sv' : LangSV(),
+  'ru' : LangRU(),
 }
 
 def dialogue_filename(s):
