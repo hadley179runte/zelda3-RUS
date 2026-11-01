@@ -2570,6 +2570,9 @@ void Credits_AddNextAttribution() {  // 8ebe24
 
 void Credits_AddEndingSequenceText() {  // 8ec303
 
+  const uint16 *kEnding_MapData = (const uint16 *)Localized(kLoc_Ending_MapData).ptr;
+  const uint8 *kEnding0_Data = Localized(kLoc_Ending0_Data).ptr;
+  const uint16 *kEnding0_Offs = (const uint16 *)Localized(kLoc_Ending0_Offs).ptr;
   uint16 *dst = vram_upload_data;
   dst[0] = 0x60;
   dst[1] = 0xfe47;
