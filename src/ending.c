@@ -2519,6 +2519,9 @@ void Credits_AddNextAttribution() {  // 8ebe24
   static const uint16 kEnding_Digits_ScrollY[14] = { 0x290, 0x298, 0x2a0, 0x2a8, 0x2b0, 0x2ba, 0x2c2, 0x2ca, 0x2d2, 0x2da, 0x2e2, 0x2ea, 0x2f2, 0x310 };
   static const uint16 kEnding_Credits_DigitChar[2] = { 0x3ce6, 0x3cf6 };
 
+  const uint16 *kEnding_MapData = (const uint16 *)Localized(kLoc_Ending_MapData).ptr;
+  const uint8 *kEnding_Credits_Text = Localized(kLoc_Ending_Credits_Text).ptr;
+  const uint16 *kEnding_Credits_Offs = (const uint16 *)Localized(kLoc_Ending_Credits_Offs).ptr;
   uint16 *dst = vram_upload_data + (vram_upload_offset >> 1);
 
   dst[0] = swap16(R16);

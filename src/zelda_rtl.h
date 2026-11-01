@@ -25,6 +25,7 @@ typedef struct ZeldaEnv {
   MemBlk dialogue_blk;
   MemBlk dialogue_font_blk;
   uint8 dialogue_flags;
+  MemBlk localized_blk;  // kLocalized entry of the current language
 } ZeldaEnv;
 extern ZeldaEnv g_zenv;
 extern int frame_ctr_dbg;
@@ -55,6 +56,10 @@ void ZeldaApuUnlock();
 bool ZeldaIsPlayingMusicTrack(uint8 track);
 uint8 ZeldaGetEntranceMusicTrack(int track);
 void ZeldaSetLanguage(const char *language);
+// Language dependent data that is not dialogue (HUD text, credits, title tilemaps...). idx is a kLoc_* value.
+MemBlk Localized(int idx);
+// Returns the gfx sheet replaced by the current language, or {NULL, 0}.
+MemBlk LocalizedGfxSheet(bool is_spr, int sheet);
 void PatchCommand(char cmd);
 
 // Things for state management

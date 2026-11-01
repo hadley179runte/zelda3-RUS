@@ -11,6 +11,7 @@
 #include "dungeon.h"
 #include "sprite_main.h"
 #include "assets.h"
+#include "zelda_rtl.h"
 
 static const uint8 kAncilla_Pflags[68] = {
   0,    8,  0xc, 0x10, 0x10,    4, 0x10, 0x18,    8,    8,    8,    0, 0x14, 0, 0x10, 0x28,
@@ -5525,7 +5526,7 @@ void RevivalFairy_MonitorHP() {  // 88f430
 }
 
 void GameOverText_Draw() {  // 88f5c4
-  static const uint8 kGameOverText_Chars[16] = {0x40, 0x50, 0x41, 0x51, 0x42, 0x52, 0x43, 0x53, 0x44, 0x54, 0x45, 0x55, 0x43, 0x53, 0x46, 0x56};
+  const uint8 *kGameOverText_Chars = Localized(kLoc_GameOverText_Chars).ptr;
   oam_cur_ptr = 0x800;
   oam_ext_cur_ptr = 0xa20;
   OamEnt *oam = GetOamCurPtr();

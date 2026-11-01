@@ -325,7 +325,8 @@ static const int8 kGraphicsLoadSp6[20] = {
 static const uint8 kMirrorWarp_LoadNext_NmiLoad[15] = {0, 14, 15, 16, 17, 0, 0, 0, 0, 0, 0, 18, 19, 20, 0};
 
 static const uint8 *GetCompSpritePtr(int i) {
-  return kSprGfx(i).ptr;
+  MemBlk o = LocalizedGfxSheet(true, i);
+  return o.ptr ? o.ptr : kSprGfx(i).ptr;
 }
 
 void ApplyPaletteFilter_bounce() {
@@ -932,7 +933,8 @@ void Graphics_LoadChrHalfSlot() {  // 80e3fa
 }
 
 void TransferFontToVRAM() {  // 80e556
-  memcpy(&g_zenv.vram[0x7000], FindIndexInMemblk(kDialogueFont(0), 0).ptr, 0x800 * sizeof(uint16));
+  // Font of the current language, also used by the name entry screen and the credits
+  memcpy(&g_zenv.vram[0x7000], FindIndexInMemblk(g_zenv.dialogue_font_blk, 0).ptr, 0x800 * sizeof(uint16));
 }
 
 void Do3To4High(uint16 *vram_ptr, const uint8 *decomp_addr) {  // 80e5af
@@ -991,7 +993,9 @@ void LoadCommonSprites() {  // 80e6b7
 int Decomp_spr(uint8 *dst, int gfx) {  // 80e772
   if (gfx < 12)
     gfx = 12; // ensure it wont decode bad sheets.
-  MemBlk blk = kSprGfx(gfx);
+  MemBlk blk = LocalizedGfxSheet(true, gfx);
+  if (blk.ptr == NULL)
+    blk = kSprGfx(gfx);
   const uint8 *sprite_data = GetCompSpritePtr(gfx);
   // If the size is not 0x600 then it's compressed
   if (gfx >= 103 || blk.size != 0x600)
@@ -1001,7 +1005,8 @@ int Decomp_spr(uint8 *dst, int gfx) {  // 80e772
 }
 
 int Decomp_bg(uint8 *dst, int gfx) {  // 80e78f
-  return Decompress(dst, kBgGfx(gfx).ptr);
+  MemBlk blk = LocalizedGfxSheet(false, gfx);
+  return Decompress(dst, blk.ptr ? blk.ptr : kBgGfx(gfx).ptr);
 }
 
 int Decompress(uint8 *dst, const uint8 *src) {  // 80e79e

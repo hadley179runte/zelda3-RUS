@@ -248,7 +248,21 @@ const uint8 *GetMap8toTileAttr() {
 }
 
 const uint16 *GetMap16toMap8Table() {
-  return kMap16ToMap8;
+  // Translations that redraw tiles may also rearrange a few map16 entries (kLoc_Map16ToMap8Patches)
+  static uint16 patched[3752 * 4];
+  static const uint8 *patched_for;
+  MemBlk p = Localized(kLoc_Map16ToMap8Patches);
+  if (p.size < 10)
+    return kMap16ToMap8;
+  if (patched_for != p.ptr) {
+    memcpy(patched, kMap16ToMap8, sizeof(patched));
+    for (size_t i = 0; i + 10 <= p.size; i += 10) {
+      uint16 idx = p.ptr[i] | p.ptr[i + 1] << 8;
+      memcpy(&patched[idx * 4], p.ptr + i + 2, 8);
+    }
+    patched_for = p.ptr;
+  }
+  return patched;
 }
 
 bool LookupInOwEntranceTab(uint16 r0, uint16 r2) {

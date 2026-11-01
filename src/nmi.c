@@ -222,13 +222,13 @@ void NMI_DoUpdates() {  // 8089e0
     switch (nmi_load_bg_from_vram) {
     case 1: p = g_ram + 0x1002; break;
     case 2: p = g_ram + 0x1000; break;
-    case 3: p = kBgTilemap_0; break;
+    case 3: p = Localized(kLoc_BgTilemap_0).ptr; break;
     case 4: p = g_ram + 0x21b; break;
-    case 5: p = kBgTilemap_1; break;
-    case 6: p = kBgTilemap_2; break;
-    case 7: p = kBgTilemap_3; break;
-    case 8: p = kBgTilemap_4; break;
-    case 9: p = kBgTilemap_5; break;
+    case 5: p = Localized(kLoc_BgTilemap_1).ptr; break;
+    case 6: p = Localized(kLoc_BgTilemap_2).ptr; break;
+    case 7: p = Localized(kLoc_BgTilemap_3).ptr; break;
+    case 8: p = Localized(kLoc_BgTilemap_4).ptr; break;
+    case 9: p = Localized(kLoc_BgTilemap_5).ptr; break;
     default: assert(0);
     }
     HandleStripes14(p);

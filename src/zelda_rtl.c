@@ -772,6 +772,22 @@ void ZeldaSetLanguage(const char *language) {
   g_zenv.dialogue_blk = kDialogue(found.ptr[0]);
   g_zenv.dialogue_font_blk = kDialogueFont(found.ptr[1]);
   g_zenv.dialogue_flags = found.ptr[2];
+  g_zenv.localized_blk = kLocalized(found.ptr[0]);
+}
+
+MemBlk Localized(int idx) {
+  return FindIndexInMemblk(g_zenv.localized_blk, idx);
+}
+
+MemBlk LocalizedGfxSheet(bool is_spr, int sheet) {
+  MemBlk list = Localized(is_spr ? kLoc_SprGfxOverrides : kLoc_BgGfxOverrides);
+  for (int i = 0; ; i++) {
+    MemBlk e = FindIndexInMemblk(list, i);
+    if (e.ptr == NULL)
+      return (MemBlk) { NULL, 0 };
+    if (e.ptr[0] == sheet)
+      return (MemBlk) { e.ptr + 1, e.size - 1 };
+  }
 }
 
 

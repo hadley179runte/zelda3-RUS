@@ -23,7 +23,6 @@ static bool WorldMap_CalculateOamCoordinates(Point16U *pt);
 static const int8 kDungMap_Tab0[14] = {-1, -1, -1, -1, -1, 2, 0, 10, 4, 8, -1, 6, 12, 14};
 static const uint16 kDungMap_Tab1[8] = {0x2108, 0x2109, 0x2109, 0x210a, 0x210b, 0x210c, 0x210d, 0x211d};
 static const uint16 kDungMap_Tab2[8] = {0x2118, 0x2119, 0xa109, 0x211a, 0x211b, 0x211c, 0x2118, 0xa11d};
-static const uint8 kDungMap_Tab3[14] = {0x60, 0x84, 0, 0xb, 0x32, 0x21, 0x33, 0x21, 0x38, 0x21, 0x3a, 0x21, 0x7f, 0x20};
 static const uint8 kDungMap_Tab4[14] = {0x60, 0xa4, 0, 0xb, 0x42, 0x21, 0x43, 0x21, 0x49, 0x21, 0x4a, 0x21, 0x7f, 0x20};
 static const uint16 kDungMap_Tab8[7] = {0x1b28, 0x1b29, 0x1b2a, 0x1b2b, 0x1b2c, 0x1b2d, 0x1b2e};
 static const uint16 kDungMap_Tab6[21] = {0xaa10, 0x100, 0x1b2f, 0xc910, 0x300, 0x1b2f, 0x1b2e, 0xe510, 0xb00, 0x1b2f, 0x1b2e, 0x5b2f, 0x1b2f, 0x1b2e, 0x1b2e, 0x311, 0x100, 0x1b2f, 0x411, 0xc40, 0x1b2e};
@@ -541,7 +540,7 @@ void Animate_GAMEOVER_Letters() {  // 88f4ca
 }
 
 void GameOverText_SweepLeft() {  // 88f4f6
-  static const uint8 kGameOverText_Tab1[8] = {0x40, 0x50, 0x60, 0x70, 0x88, 0x98, 0xa8, 0x40};
+  const uint8 *kGameOverText_Tab1 = Localized(kLoc_GameOverText_Tab1).ptr;
 
   int k = flag_for_boomerang_in_place;
   cur_object_index = k;
@@ -570,7 +569,7 @@ draw:
 }
 
 void GameOverText_UnfurlRight() {  // 88f56d
-  static const uint8 kGameOverText_Tab2[8] = {0x58, 0x60, 0x68, 0x70, 0x88, 0x90, 0x98, 0xa0};
+  const uint8 *kGameOverText_Tab2 = Localized(kLoc_GameOverText_Tab2).ptr;
 
   int k = flag_for_boomerang_in_place, end;
   cur_object_index = k;
@@ -1563,7 +1562,7 @@ void Module0E_03_01_01_DrawLEVEL() {  // 8ae1a4
     WORD(dst[14   ]) = kDungMap_Tab1[i];
     WORD(dst[14+16]) = kDungMap_Tab2[i];
     for (int i = 13; i >= 0; i--) {
-      dst[i] = kDungMap_Tab3[i];
+      dst[i] = Localized(kLoc_DungMap_Tab3).ptr[i];
       dst[i+16] = kDungMap_Tab4[i];
     }
     nmi_load_bg_from_vram = 1;

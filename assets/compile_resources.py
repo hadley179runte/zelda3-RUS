@@ -144,6 +144,7 @@ def print_dialogue(args):
   add_asset_packed('kDialogue', all_langs)
   add_asset_packed('kDialogueFont', all_fonts)
   add_asset_packed('kDialogueMap', mappings)
+  add_asset_packed('kLocalized', [get_localized_blob(lang) for lang in languages])
 
 def print_misc(args):
   add_asset_uint8('kOverworldMapGfx', ROM.get_bytes(0x18c000, 0x4000))
@@ -158,11 +159,6 @@ def print_misc(args):
   add_asset_uint8('kGeneratedBombosArr', ROM.get_bytes(0x8890FC, 256))
 
   add_asset_uint8('kGeneratedEndSequence15', ROM.get_bytes(0x8ead25, 256))
-  add_asset_uint8('kEnding_Credits_Text', ROM.get_bytes(0x8EB178, 1989))
-  add_asset_uint16('kEnding_Credits_Offs', ROM.get_words(0x8EB93d, 394))
-  add_asset_uint16('kEnding_MapData', ROM.get_words(0x8EB038, 160))
-  add_asset_uint16('kEnding0_Offs', ROM.get_words(0x8EC2E1, 17))
-  add_asset_uint8('kEnding0_Data', ROM.get_bytes(0x8EBF4C, 917))
 
   add_asset_uint16('kPalette_DungBgMain', ROM.get_words(0x9BD734, 1800))
   add_asset_uint16('kPalette_MainSpr', ROM.get_words(0x9BD218, 120))
@@ -715,19 +711,156 @@ def print_enemy_damage_data():
   decomp, comp_len = util.decomp(0x83e800, ROM.get_byte, True, True)
   add_asset_uint8('kEnemyDamageData', decomp)
 
-def print_tilemaps():
-  kSrcs = [0xcdd6d, 0xce7bf, 0xce2a8, 0xce63c, 0xce456, 0xeda9c]
-  def decode_one(p):
-    p_org = p
-    while not (ROM.get_byte(p) & 0x80):
-      is_memset = ROM.get_byte(p+2) & 0x40
-      len = ((ROM.get_byte(p+2)*256+ROM.get_byte(p+3))&0x3fff) + 1
-      p += 4
-      p += 2 if is_memset else len
-    return p - p_org + 1
-  for i,s in enumerate(kSrcs):
-    l = decode_one(s)
-    add_asset_uint8('kBgTilemap_%d' % i, ROM.get_bytes(s, l))
+# --- localized data begin ---
+# Localized data: everything language dependent that is not dialogue.
+#
+# Fan translations of the US ROM (and the US ROM itself) keep these at fixed
+# addresses: HUD/inventory text tilemaps, file select "COPY/ERASE" text, the
+# name entry character grid, the GAME OVER letters, the dungeon map "LEVEL"
+# stripe, the ending credits and the title/file-select background tilemaps.
+# Redrawn compressed gfx sheets (title logo, HUD font, ...) are stored as
+# per-language overrides of kSprGfx / kBgGfx. One kLocalized entry is built per
+# language, in the same order as kDialogue, and the C code selects it with
+# the Language setting (see ZeldaSetLanguage).
+# ---------------------------------------------------------------------------
+kLocalizedTables = [
+  # name,                         type,     snes addr, count
+  ('GameOverText_Tab1',           'uint8',  0x88F4EE,   8),
+  ('GameOverText_Tab2',           'uint8',  0x88F565,   8),
+  ('GameOverText_Chars',          'uint8',  0x88F5B4,  16),
+  ('DungMap_Tab3',                'uint8',  0x8AE15A,  14),
+  ('CopyFile_Tab2',               'uint8',  0x8CD23A,  49),
+  ('CopyFile_HeaderTab',          'uint8',  0x8CE68D, 173),  # "copy which file?" stripes
+  ('CopyFile_TargetHeaderTab',    'uint8',  0x8CE73A, 133),  # "copy to which file?" stripes
+  ('KILLFile_Tab2',               'uint8',  0x8CD41E, 101),
+  ('NamePlayer_Tab3',             'uint8',  0x8CD935, 128),
+  ('ProgressIconPendantsBg',      'uint16', 0x8DE860,  90),
+  ('ProgressIconCrystalsBg',      'uint16', 0x8DE914,  90),
+  ('HudEquipmentDungeonItemText', 'uint16', 0x8DED09,  16),
+  ('HudItemText',                 'uint16', 0x8DF1C9, 320),
+  ('HudBottlesItemText',          'uint16', 0x8DF449, 128),
+  ('HudMushroomItemText',         'uint16', 0x8DF549,  16),
+  ('HudFluteItemText',            'uint16', 0x8DF569,  32),
+  ('HudMirrorItemText',           'uint16', 0x8DF5A9,  16),
+  ('HudBowItemText',              'uint16', 0x8DF5C9,  48),
+  ('HudGlovesText',               'uint16', 0x8DF931,  20),
+  ('HudAbilityText',              'uint16', 0x8DF959,  80),
+  ('HudLifeLabel',                'uint16be', 0x8DFEA2, 7),  # dashes + LIFE in the top HUD tilemap (stored byte swapped)
+  ('Ending_Credits_Text',         'uint8',  0x8EB178, 1989),
+  ('Ending_Credits_Offs',         'uint16', 0x8EB93D, 394),
+  ('Ending_MapData',              'uint16', 0x8EB038, 160),
+  ('Ending0_Offs',                'uint16', 0x8EC2E1,  17),
+  ('Ending0_Data',                'uint8',  0x8EBF4C, 917),
+]
+# Text labels the game writes with immediate stores (LDA #imm / STA), hooked by translations
+kLocalizedLabels = [
+  ('HudLabel_Items', 0x8DE46C),  # above the Y-item box
+  ('HudLabel_Do',    0x8DE7A8),  # "DO" above the ability box
+]
+kLocalizedNames = ([n for n, _, _, _ in kLocalizedTables] + [n for n, _ in kLocalizedLabels] +
+                   ['BgTilemap_%d' % i for i in range(6)] + ['SprGfxOverrides', 'BgGfxOverrides',
+                    'Map16ToMap8Patches'])
+
+def localized_filename(lang):
+  return f"localized_{lang.replace('-', '_')}.bin"
+
+def to_uint16_bytes(words):
+  return bytes(array.array('H', words))
+
+def read_stores_from_code(rom, ea):
+  """Follow a tiny 65816 sequence of LDA #imm / STA abs / JSR / RTS and return the
+  stored words ordered by destination address. Translations extend 2-tile labels
+  by hooking a JSR into free space that stores more tiles."""
+  stores, acc, stack = {}, 0, []
+  for _ in range(256):
+    op = rom.get_byte(ea)
+    if op == 0xa9:   stores_acc = acc = rom.get_word(ea + 1); ea += 3
+    elif op == 0x8d: stores[rom.get_word(ea + 1)] = acc; ea += 3
+    elif op == 0x20: stack.append(ea + 3); ea = (ea & 0xff0000) | rom.get_word(ea + 1)
+    elif op == 0x60 and stack: ea = stack.pop()
+    else: break
+  return [stores[k] for k in sorted(stores)]
+
+def get_bg_tilemap_ptrs(rom):
+  # 9 entry (lo, hi, bank) pointer table at 80937d; entries 0,2,3,4,5,6 are the
+  # title / file select tilemaps (translations relocate the ones that grew).
+  t = rom.get_bytes(0x80937d, 27)
+  return [t[i] | t[i + 9] << 8 | t[i + 18] << 16 for i in (0, 2, 3, 4, 5, 6)]
+
+def read_bg_tilemap(rom, p):
+  p_org = p
+  while not (rom.get_byte(p) & 0x80):
+    is_memset = rom.get_byte(p + 2) & 0x40
+    n = ((rom.get_byte(p + 2) * 256 + rom.get_byte(p + 3)) & 0x3fff) + 1
+    p += 4
+    p += 2 if is_memset else n
+  return bytes(rom.get_bytes(p_org, p - p_org + 1))
+
+def gfx_sheet_bytes(rom, ptrs, i, is_spr):
+  if is_spr and i < 12:
+    return bytes(rom.get_bytes(ptrs[i], 0x600))
+  decomp, comp_len = util.decomp(ptrs[i], rom.get_byte, False, True)
+  return bytes(rom.get_bytes(ptrs[i], comp_len))
+
+def build_localized_blob(rom, base_rom):
+  """Packed per-language blob. base_rom (the US ROM) is used to store only the gfx
+  sheets that differ; None stores no overrides (US) ."""
+  blobs = []
+  for name, tp, addr, n in kLocalizedTables:
+    if tp == 'uint8':
+      blobs.append(bytes(rom.get_bytes(addr, n)))
+    elif tp == 'uint16be':
+      blobs.append(to_uint16_bytes([(w >> 8) | (w & 0xff) << 8 for w in rom.get_words(addr, n)]))
+    else:
+      blobs.append(to_uint16_bytes(rom.get_words(addr, n)))
+  for name, addr in kLocalizedLabels:
+    blobs.append(to_uint16_bytes(read_stores_from_code(rom, addr)))
+  for p in get_bg_tilemap_ptrs(rom):
+    blobs.append(read_bg_tilemap(rom, p))
+  for is_spr, ptrs in ((True, tables.kCompSpritePtrs[:108]), (False, tables.kCompBgPtrs)):
+    overrides = []
+    if base_rom is not None:
+      for i in range(len(ptrs)):
+        a = gfx_sheet_bytes(rom, ptrs, i, is_spr)
+        if a != gfx_sheet_bytes(base_rom, ptrs, i, is_spr):
+          overrides.append(bytes([i]) + a)
+    blobs.append(pack_arrays(overrides))
+  # Map16 -> map8 entries the translation rearranged to fit its redrawn tiles: (index, 4 words) each
+  patches = []
+  if base_rom is not None:
+    for i in range(3752):
+      words = rom.get_words(0x8f8000 + i * 8, 4)
+      if words != base_rom.get_words(0x8f8000 + i * 8, 4):
+        patches.append(to_uint16_bytes([i] + words))
+  blobs.append(b''.join(patches))
+  assert len(blobs) == len(kLocalizedNames)
+  return pack_arrays(blobs)
+
+def write_localized_bin(rom):
+  """Called by --extract-dialogue: dump the localized blob of a translated ROM."""
+  info = text_compression.kLanguages[rom.language]
+  # Opt-in: the tables are read at US addresses, which is only right for translations that kept
+  # the US layout. Set `localized = True` on the language class once checked (tools/rom_audit.py).
+  if not getattr(info, 'localized', False):
+    print(f'Language {rom.language} has no localized (HUD/menu/gfx) data enabled, those stay English')
+    return
+  try:
+    base = util.LoadedRom(None)
+  except Exception:
+    print('US ROM not found, all gfx sheets will be stored in the localized data')
+    base = None
+  open(localized_filename(rom.language), 'wb').write(build_localized_blob(rom, base))
+  print(f'Wrote {localized_filename(rom.language)}')
+
+def get_localized_blob(lang):
+  if lang == 'us':
+    return build_localized_blob(ROM, None)
+  name = localized_filename(lang)
+  if not os.path.exists(name):
+    print(f'{name} not found, HUD/menu text and graphics for {lang} stay English. Re-run --extract-dialogue to create it.')
+    return build_localized_blob(ROM, None)
+  return open(name, 'rb').read()
+# --- localized data end ---
 
 def print_link_graphics():
   image = Image.open('linksprite.png')
@@ -764,7 +897,6 @@ def print_all(args):
   print_misc(args)
   print_dialogue(args)
   print_dungeon_map()
-  print_tilemaps()
   print_overworld()
   print_overworld_tables()
 
@@ -797,6 +929,8 @@ extern MemBlk FindInAssetArray(int asset, int idx);
 
   if print_header:
     print('#define kAssets_Sig %s' % ", ".join((str(a) for a in assets_sig)))
+    print('\n// Indices into kLocalized(lang), see kLocalizedNames in compile_resources.py')
+    print('enum {\n%s\n  kLoc_Count\n};' % '\n'.join('  kLoc_%s,' % n for n in kLocalizedNames))
 
   hdr = assets_sig + b'\x00' * 32 + struct.pack('II', len(all_data), len(key_sig))
 
