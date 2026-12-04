@@ -87,3 +87,38 @@ Additionally, the following commands are available:
 ## License
 
 This project is licensed under the MIT license. See 'LICENSE.txt' for details.
+
+## Russian translation
+
+The Chief-Net Russian translation is supported as language `ru`. Extract it from the patched
+ROM next to the US ROM, then build the assets with both languages:
+
+```sh
+python assets/restool.py --extract-dialogue -r zelda3_ru.sfc
+python assets/restool.py --languages=ru
+```
+
+Select it with `Language = ru` in `zelda3.user.ini`. Because the translation also redraws the
+title logo, the HUD, the menus, the name entry screen and the credits, those are taken from the
+Russian ROM as well, so the game looks like the translated cartridge instead of a mix of
+English screens with Russian dialogue. English stays available in the same asset file.
+
+## Portable use (USB stick, zip)
+
+The game reads `zelda3_assets.dat`, `zelda3.ini`, `zelda3.user.ini` and `saves/` from the
+folder that contains the executable and writes nothing anywhere else. A folder with these
+files can therefore be zipped, copied to a USB stick or moved between machines as-is:
+
+```text
+Zelda3/
+├── zelda3               (or zelda3.exe)
+├── zelda3_assets.dat
+├── zelda3.ini
+├── zelda3.user.ini      (your settings, e.g. Language = ru)
+└── saves/
+```
+
+If you prefer a graphical front end,
+[Z3-Launcher](https://github.com/legluondunet/Z3-Launcher) keeps its own configuration in the
+same folder when an empty `portable.txt` is placed next to it, so launcher, game and saves can
+travel together without leaving hidden folders behind.
